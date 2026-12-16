@@ -1,0 +1,52 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Users {
+  id    Int     @id @default(autoincrement())
+  username  String  @unique
+  hash  String
+  is_admin  Boolean
+  files Files[]           @relation("FileOwner")
+  folders Folders[]       @relation("FolderOwner")
+  sharedFolders Folders[] @relation("FolderShares")
+}
+
+model Files {
+  id Int @id @default(autoincrement())
+  name String
+  extension String
+  dateUploaded DateTime @default(now())
+  folder Folders @relation(fields: [folderId], references: [id])
+  folderId Int
+  owner Users @relation("FileOwner", fields: [ownerId], references: [id])
+  ownerId Int
+  downloadCount Int @default(0)
+
+  @@unique([folderId, name])
+}
+
+model Folders {
+  id Int @id @default(autoincrement())
+  name String
+  owner Users @relation("FolderOwner", fields: [ownerId], references: [id])
+  ownerId Int
+  files Files[]
+  folderType FolderType @default(Public)
+  sharedWith Users[] @relation("FolderShares")
+  totalSizeBytes BigInt @default(0)
+}
+
+enum FolderType {
+  Public
+  Private
+}
