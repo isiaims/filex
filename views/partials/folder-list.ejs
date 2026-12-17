@@ -1,0 +1,97 @@
+<%
+  function formatBytes(bytesValue) {
+    const num = Number(bytesValue ?? 0);
+    if (!Number.isFinite(num) || num <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+    const val = num / Math.pow(1024, i);
+    return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
+  }
+%>
+
+<% if (!folders || folders.length === 0) { %>
+  <div class="empty-state" role="status">
+    <div class="empty-state-badge">
+      <span class="status-dot"></span>
+      <span class="mono">0 folders indexed</span>
+    </div>
+    <h2>No folders available yet</h2>
+    <p>
+      <% if (isSignedIn) { %>
+        Your workspace doesn't have any personal, shared, or public folders yet.
+      <% } else { %>
+        There are no public folders to browse right now. Sign in or create an account to access your private and shared folders.
+      <% } %>
+    </p>
+    <% if (!isSignedIn) { %>
+      <div class="empty-state-actions">
+        <button type="button" class="btn btn-primary" data-open-auth="signin">Sign in</button>
+        <button type="button" class="btn btn-ghost" data-open-auth="signup">Create account</button>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="folder-grid" id="folderGrid" data-view="grid">
+    <% folders.forEach((folder) => {
+      const isOwner = isSignedIn && user && Number(folder.ownerId) === Number(user.id);
+      const isPublic = folder.folderType === "Public";
+      const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : "Shared");
+      const formattedSize = formatBytes(folder.totalSizeBytes);
+    %>
+      <article
+        class="folder-card"
+        data-folder-name="<%= folder.name.toLowerCase() %>"
+        data-folder-type="<%= folder.folderType.toLowerCase() %>"
+        data-folder-scope="<%= scopeLabel.toLowerCase() %>"
+        tabindex="0"
+      >
+        <div class="folder-card-top">
+          <div class="folder-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2Z"/>
+            </svg>
+          </div>
+          <div class="folder-badges">
+            <% if (isOwner) { %>
+              <span class="chip chip-owner mono">Yours</span>
+            <% } %>
+            <span class="chip <%= isPublic ? 'chip-public' : 'chip-private' %> mono">
+              <span class="chip-dot"></span>
+              <%= scopeLabel %>
+            </span>
+          </div>
+        </div>
+
+        <div class="folder-card-body">
+          <h3 class="folder-name" title="<%= folder.name %>"><%= folder.name %></h3>
+          <div class="folder-meta mono">
+            <span>ID #<%= folder.id %></span>
+            <span class="meta-sep">/</span>
+            <span><%= formattedSize %></span>
+          </div>
+        </div>
+
+        <div class="folder-card-foot">
+          <span class="foot-label mono">
+            <%= isPublic ? "Visible to everyone" : (isOwner ? "Owner access" : "Shared with you") %>
+          </span>
+          <span class="foot-arrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+            </svg>
+          </span>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+
+  <div class="empty-state empty-filter-state" id="emptyFilterState" hidden>
+    <div class="empty-state-badge">
+      <span class="status-dot status-dot-warn"></span>
+      <span class="mono">0 matches</span>
+    </div>
+    <h2>No folders match your filter</h2>
+    <p>Try clearing your search query or switching the visibility filter.</p>
+    <button type="button" class="btn btn-ghost" id="resetFilterBtn">Reset filters</button>
+  </div>
+<% } %>

@@ -1,33 +1,25 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import pool from "./pool.js";
 import { validPassword } from "./passwordUtil.js";
+import { prisma } from "./prisma.js";
 
 passport.use(
   new LocalStrategy(async (username, password, done) => {
     try {
-      const result = await pool.query(
-        `
-          SELECT user_id, fullname, username, hash, member, is_admin 
-          FROM users
-          WHERE username = $1
-        `,
-        [username],
-      );
+      const user = await prisma.users.findUnique({
+        where: { username },
+        select: { id: true, username: true, hash: true, is_admin: true },
+      });
 
-      const user = result.rows[0];
       if (!user) return done(null, false);
 
       const isValid = await validPassword(password, user.hash);
       if (!isValid) return done(null, false);
 
       return done(null, {
-        user_id: user.user_id,
-        fullname: user.fullname,
+        id: user.id,
         username: user.username,
-        member: user.member,
-        is_admin: user.is_admin,
-        role: user.is_admin ? "admin" : user.member ? "member" : "user",
+        role: user.is_admin ? "admin" : "user",
       });
     } catch (error) {
       return done(error);
@@ -36,29 +28,21 @@ passport.use(
 );
 
 passport.serializeUser((user, done) => {
-  done(null, user.user_id);
+  done(null, user.id);
 });
 
-passport.deserializeUser(async (user_id, done) => {
+passport.deserializeUser(async (id, done) => {
   try {
-    const result = await pool.query(
-      `
-        SELECT user_id, fullname, username, member, is_admin
-        FROM users
-        WHERE user_id = $1
-      `,
-      [user_id],
-    );
+    const user = await prisma.users.findUnique({
+      where: { id },
+      select: { id: true, username: true, is_admin: true },
+    });
 
-    const user = result.rows[0];
     if (!user) return done(null, false);
     return done(null, {
-      user_id: user.user_id,
-      fullname: user.fullname,
+      id: user.id,
       username: user.username,
-      member: user.member,
-      is_admin: user.is_admin,
-      role: user.is_admin ? "admin" : user.member ? "member" : "user",
+      role: user.is_admin ? "admin" : "user",
     });
   } catch (error) {
     return done(error);
