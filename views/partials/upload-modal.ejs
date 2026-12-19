@@ -1,0 +1,171 @@
+<% if (isSignedIn) { %>
+  <%
+    const allFolders = typeof folders !== "undefined" && Array.isArray(folders) ? folders : [];
+    const ownedFolders = user
+      ? allFolders.filter((f) => Number(f.ownerId) === Number(user.id))
+      : [];
+    const activeFolderId =
+      typeof selectedFolderId !== "undefined" && selectedFolderId !== null
+        ? Number(selectedFolderId)
+        : (ownedFolders.length === 1 ? Number(ownedFolders[0].id) : null);
+    const isUploadModalOpen = typeof uploadModal !== "undefined" && uploadModal === "upload";
+    const uErrorMsg = typeof uploadErrorMsg !== "undefined" ? uploadErrorMsg : null;
+    const uErrors = typeof uploadErrors !== "undefined" && Array.isArray(uploadErrors) ? uploadErrors : [];
+    const hasUploadErrors = Boolean(uErrorMsg) || uErrors.length > 0;
+  %>
+  <div
+    class="modal-backdrop"
+    id="uploadModalBackdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="uploadModalTitle"
+    <%= isUploadModalOpen ? "" : "hidden" %>
+  >
+    <div class="modal-panel modal-panel-wide">
+      <div class="modal-header">
+        <div class="modal-title-chip mono">
+          <span class="status-dot status-dot-accent"></span>
+          <span>Upload file</span>
+        </div>
+        <button type="button" class="icon-btn" id="closeUploadModal" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <h2 id="uploadModalTitle" class="modal-title">Upload to folder</h2>
+        <p class="modal-subtitle">
+          Select a file (up to 50 MB per folder) and choose one of your folders.
+        </p>
+
+        <% if (hasUploadErrors) { %>
+          <div class="alert-box" role="alert">
+            <div class="alert-header mono">
+              <span class="status-dot status-dot-error"></span>
+              <span>Upload issue</span>
+            </div>
+            <% if (uErrorMsg) { %>
+              <p class="alert-msg"><%= uErrorMsg %></p>
+            <% } %>
+            <% if (uErrors.length > 0) { %>
+              <ul class="alert-list">
+                <% uErrors.forEach((err) => { %>
+                  <li><%= err.msg %></li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </div>
+        <% } %>
+
+        <form
+          id="uploadModalForm"
+          method="POST"
+          action="/upload"
+          enctype="multipart/form-data"
+          class="auth-form"
+        >
+          <div class="field">
+            <span class="field-label">
+              <span>File</span>
+              <span class="field-hint mono">max 50 MB / folder</span>
+            </span>
+
+            <label class="dropzone" data-dropzone for="modalUploadFileInput">
+              <input
+                id="modalUploadFileInput"
+                name="file"
+                type="file"
+                class="dropzone-input"
+                data-upload-input
+                required
+              />
+              <div class="dropzone-content" data-dropzone-empty>
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <p class="dropzone-title">Drop a file here, or click to browse</p>
+                <p class="dropzone-sub mono">Extension is extracted from the selected file</p>
+              </div>
+
+              <div class="dropzone-selected" data-dropzone-selected hidden>
+                <div class="file-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+                  </svg>
+                </div>
+                <div class="dropzone-file-meta">
+                  <span class="file-name" data-selected-name></span>
+                  <span class="file-sub mono" data-selected-meta></span>
+                </div>
+                <span class="ext-chip mono" data-selected-ext></span>
+              </div>
+            </label>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="modalUploadNameInput" class="field-label">
+                <span>File name</span>
+                <span class="field-hint mono">required</span>
+              </label>
+              <input
+                id="modalUploadNameInput"
+                name="name"
+                type="text"
+                class="input"
+                data-upload-name
+                placeholder="e.g. architecture-notes"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="modalUploadExtInput" class="field-label">
+                <span>Extension</span>
+                <span class="field-hint mono">auto</span>
+              </label>
+              <input
+                id="modalUploadExtInput"
+                type="text"
+                class="input mono"
+                data-upload-ext
+                placeholder="e.g. pdf"
+                readonly
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="modalUploadFolderSelect" class="field-label">
+              <span>Destination folder</span>
+              <span class="field-hint mono">owned folders</span>
+            </label>
+            <select id="modalUploadFolderSelect" name="folderId" class="input" required>
+              <% if (ownedFolders.length === 0) { %>
+                <option value="" disabled selected>Create a folder first to upload files</option>
+              <% } else { %>
+                <option value="" disabled <%= activeFolderId ? "" : "selected" %>>Select a folder...</option>
+                <% ownedFolders.forEach((f) => { %>
+                  <option value="<%= f.id %>" <%= activeFolderId === Number(f.id) ? "selected" : "" %>>
+                    <%= f.name %> (<%= f.folderType %>)
+                  </option>
+                <% }) %>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="cancelUploadModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" <%= ownedFolders.length === 0 ? "disabled" : "" %>>
+              Upload file
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+<% } %>

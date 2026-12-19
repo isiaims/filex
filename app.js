@@ -37,7 +37,6 @@ app.use(
     store: new pgSession({
       pool,
       tableName: "session",
-      createTableIfMissing: true,
     }),
     secret: cookieSecret,
     resave: false,

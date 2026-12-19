@@ -154,3 +154,196 @@
     }
   });
 })();
+
+(function () {
+  // Create folder modal controls (only present when signed in)
+  const folderBackdrop = document.getElementById("createFolderBackdrop");
+  const closeFolderBtn = document.getElementById("closeCreateFolderModal");
+  const cancelFolderBtn = document.getElementById("cancelCreateFolderBtn");
+  const folderNameInput = document.getElementById("folderNameInput");
+
+  function openCreateFolderModal() {
+    if (!folderBackdrop) return;
+    folderBackdrop.hidden = false;
+    folderNameInput?.focus();
+  }
+
+  function closeCreateFolderModal() {
+    if (!folderBackdrop) return;
+    folderBackdrop.hidden = true;
+  }
+
+  document.querySelectorAll("[data-open-create-folder]").forEach((btn) => {
+    btn.addEventListener("click", openCreateFolderModal);
+  });
+
+  closeFolderBtn?.addEventListener("click", closeCreateFolderModal);
+  cancelFolderBtn?.addEventListener("click", closeCreateFolderModal);
+  folderBackdrop?.addEventListener("click", (e) => {
+    if (e.target === folderBackdrop) closeCreateFolderModal();
+  });
+
+  // File list filtering (on folder.ejs)
+  const fileSearchInput = document.getElementById("fileSearch");
+  const fileTable = document.getElementById("fileTable");
+  const emptyFileFilterState = document.getElementById("emptyFileFilterState");
+  const visibleFileCountEl = document.getElementById("visibleFileCount");
+  const resetFileFilterBtn = document.getElementById("resetFileFilterBtn");
+  const extPills = document.querySelectorAll("[data-ext-filter]");
+  let activeExt = "all";
+
+  function applyFileFilters() {
+    if (!fileTable) return;
+    const query = (fileSearchInput?.value || "").trim().toLowerCase();
+    const rows = fileTable.querySelectorAll(".file-row");
+    let shown = 0;
+
+    rows.forEach((row) => {
+      const name = row.dataset.fileName || "";
+      const ext = row.dataset.fileExt || "";
+      const matchesQuery = !query || name.includes(query) || ext.includes(query);
+      const matchesExt = activeExt === "all" || ext === activeExt;
+      const visible = matchesQuery && matchesExt;
+      row.hidden = !visible;
+      if (visible) shown += 1;
+    });
+
+    if (visibleFileCountEl) visibleFileCountEl.textContent = String(shown);
+    if (emptyFileFilterState) emptyFileFilterState.hidden = shown > 0;
+  }
+
+  fileSearchInput?.addEventListener("input", applyFileFilters);
+
+  extPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      activeExt = pill.dataset.extFilter || "all";
+      extPills.forEach((p) => p.classList.toggle("is-active", p === pill));
+      applyFileFilters();
+    });
+  });
+
+  resetFileFilterBtn?.addEventListener("click", () => {
+    if (fileSearchInput) fileSearchInput.value = "";
+    activeExt = "all";
+    extPills.forEach((p) =>
+      p.classList.toggle("is-active", p.dataset.extFilter === "all")
+    );
+    applyFileFilters();
+  });
+
+  // Upload modal controls (only present when signed in)
+  const uploadBackdrop = document.getElementById("uploadModalBackdrop");
+  const closeUploadBtn = document.getElementById("closeUploadModal");
+  const cancelUploadBtn = document.getElementById("cancelUploadModalBtn");
+
+  function openUploadModal() {
+    if (!uploadBackdrop) return;
+    uploadBackdrop.hidden = false;
+  }
+
+  function closeUploadModal() {
+    if (!uploadBackdrop) return;
+    uploadBackdrop.hidden = true;
+  }
+
+  document.querySelectorAll("[data-open-upload]").forEach((btn) => {
+    btn.addEventListener("click", openUploadModal);
+  });
+
+  closeUploadBtn?.addEventListener("click", closeUploadModal);
+  cancelUploadBtn?.addEventListener("click", closeUploadModal);
+  uploadBackdrop?.addEventListener("click", (e) => {
+    if (e.target === uploadBackdrop) closeUploadModal();
+  });
+
+  // Upload dropzone preview & metadata extraction (supports upload-modal.ejs & upload.ejs)
+  function formatBytes(num) {
+    if (!Number.isFinite(num) || num <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB"];
+    const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+    const val = num / Math.pow(1024, i);
+    return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
+  }
+
+  document.querySelectorAll("[data-dropzone]").forEach((dropzone) => {
+    const form = dropzone.closest("form");
+    const fileInput = dropzone.querySelector("[data-upload-input]");
+    const dropzoneEmpty = dropzone.querySelector("[data-dropzone-empty]");
+    const dropzoneSelected = dropzone.querySelector("[data-dropzone-selected]");
+    const selectedFileName = dropzone.querySelector("[data-selected-name]");
+    const selectedFileMeta = dropzone.querySelector("[data-selected-meta]");
+    const selectedFileExt = dropzone.querySelector("[data-selected-ext]");
+    const uploadNameInput = form?.querySelector("[data-upload-name]");
+    const uploadExtInput = form?.querySelector("[data-upload-ext]");
+
+    function handleSelectedFile(file) {
+      if (!file) return;
+      const parts = file.name.split(".");
+      const ext = parts.length > 1 ? parts.pop().toLowerCase() : "bin";
+      const baseName = parts.length > 0 ? parts.join(".") : file.name;
+
+      if (dropzoneEmpty) dropzoneEmpty.hidden = true;
+      if (dropzoneSelected) dropzoneSelected.hidden = false;
+      if (selectedFileName) selectedFileName.textContent = file.name;
+      if (selectedFileMeta) selectedFileMeta.textContent = formatBytes(file.size);
+      if (selectedFileExt) selectedFileExt.textContent = `.${ext}`;
+      if (uploadNameInput && !uploadNameInput.value) uploadNameInput.value = baseName;
+      if (uploadExtInput) uploadExtInput.value = ext;
+    }
+
+    fileInput?.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files[0]) {
+        if (uploadNameInput) uploadNameInput.value = "";
+        handleSelectedFile(fileInput.files[0]);
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("is-dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("is-dragover");
+      });
+    });
+    dropzone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file && fileInput) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        if (uploadNameInput) uploadNameInput.value = "";
+        handleSelectedFile(file);
+      }
+    });
+  });
+
+  // Global keyboard shortcuts for modals & file search
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (folderBackdrop && !folderBackdrop.hidden) {
+        closeCreateFolderModal();
+        return;
+      }
+      if (uploadBackdrop && !uploadBackdrop.hidden) {
+        closeUploadModal();
+        return;
+      }
+    }
+    if (
+      e.key === "/" &&
+      fileSearchInput &&
+      document.activeElement?.tagName !== "INPUT" &&
+      document.activeElement?.tagName !== "TEXTAREA" &&
+      (!folderBackdrop || folderBackdrop.hidden) &&
+      (!uploadBackdrop || uploadBackdrop.hidden)
+    ) {
+      e.preventDefault();
+      fileSearchInput.focus();
+    }
+  });
+})();

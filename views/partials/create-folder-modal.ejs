@@ -1,0 +1,110 @@
+<% if (isSignedIn) { %>
+  <%
+    const isFolderModalOpen = typeof folderModal !== "undefined" && folderModal === "create";
+    const fErrorMsg = typeof folderErrorMsg !== "undefined" ? folderErrorMsg : null;
+    const fErrors = typeof folderErrors !== "undefined" && Array.isArray(folderErrors) ? folderErrors : [];
+    const hasFolderErrors = Boolean(fErrorMsg) || fErrors.length > 0;
+  %>
+  <div
+    class="modal-backdrop"
+    id="createFolderBackdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="createFolderTitle"
+    <%= isFolderModalOpen ? "" : "hidden" %>
+  >
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-chip mono">
+          <span class="status-dot status-dot-accent"></span>
+          <span>New directory</span>
+        </div>
+        <button type="button" class="icon-btn" id="closeCreateFolderModal" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <h2 id="createFolderTitle" class="modal-title">Create folder</h2>
+        <p class="modal-subtitle">
+          Organize uploaded files under a public or private directory.
+        </p>
+
+        <% if (hasFolderErrors) { %>
+          <div class="alert-box" role="alert">
+            <div class="alert-header mono">
+              <span class="status-dot status-dot-error"></span>
+              <span>Could not create folder</span>
+            </div>
+            <% if (fErrorMsg) { %>
+              <p class="alert-msg"><%= fErrorMsg %></p>
+            <% } %>
+            <% if (fErrors.length > 0) { %>
+              <ul class="alert-list">
+                <% fErrors.forEach((err) => { %>
+                  <li><%= err.msg %></li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </div>
+        <% } %>
+
+        <form id="createFolderForm" method="POST" action="/folders" class="auth-form">
+          <div class="field">
+            <label for="folderNameInput" class="field-label">
+              <span>Folder name</span>
+              <span class="field-hint mono">4–25 chars</span>
+            </label>
+            <input
+              id="folderNameInput"
+              name="name"
+              type="text"
+              minlength="4"
+              maxlength="25"
+              class="input"
+              placeholder="e.g. Design Assets"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <span class="field-label">
+              <span>Visibility</span>
+              <span class="field-hint mono">FolderType</span>
+            </span>
+            <div class="segmented-radio" role="radiogroup" aria-label="Folder visibility">
+              <label class="segmented-option">
+                <input type="radio" name="folderType" value="Public" checked />
+                <span class="segmented-card">
+                  <span class="segmented-head">
+                    <span class="chip-dot" style="background: var(--public-dot);"></span>
+                    <strong>Public</strong>
+                  </span>
+                  <span class="segmented-desc">Visible to anyone browsing FILEX</span>
+                </span>
+              </label>
+
+              <label class="segmented-option">
+                <input type="radio" name="folderType" value="Private" />
+                <span class="segmented-card">
+                  <span class="segmented-head">
+                    <span class="chip-dot" style="background: var(--private-dot);"></span>
+                    <strong>Private</strong>
+                  </span>
+                  <span class="segmented-desc">Only you and shared users</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="cancelCreateFolderBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create folder</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+<% } %>

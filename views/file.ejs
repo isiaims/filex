@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== "undefined" ? title : (file ? `${file.name} — FILEX` : "File — FILEX") %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <%- include("partials/header", { user, isSignedIn, isAdmin }) %>
+
+  <main class="main main-narrow">
+    <%
+      const currentFile = file || {
+        id: 0,
+        name: "untitled",
+        extension: "",
+        sizeBytes: 0n,
+        mimeType: null,
+        dateUploaded: new Date(),
+        downloadCount: 0,
+        folderId: 0,
+        ownerId: 0,
+        fileURL: ""
+      };
+      const parentFolder = typeof folder !== "undefined" && folder ? folder : (currentFile.folder || null);
+      const folderId = parentFolder ? parentFolder.id : currentFile.folderId;
+      const folderName = parentFolder ? parentFolder.name : `Folder #${folderId}`;
+      const ext = (currentFile.extension || "").replace(/^\./, "").toLowerCase();
+      const isOwner = isSignedIn && user && Number(currentFile.ownerId) === Number(user.id);
+      const isImage = Boolean(currentFile.mimeType && currentFile.mimeType.startsWith("image/") && currentFile.fileURL);
+
+      function formatBytes(bytesValue) {
+        const num = Number(bytesValue ?? 0);
+        if (!Number.isFinite(num) || num <= 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+        const val = num / Math.pow(1024, i);
+        return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
+      }
+
+      function formatDate(dateVal) {
+        if (!dateVal) return "—";
+        const d = new Date(dateVal);
+        if (Number.isNaN(d.getTime())) return "—";
+        return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+      }
+    %>
+
+    <nav class="breadcrumb mono" aria-label="Breadcrumb">
+      <a href="/" class="breadcrumb-link">FILEX</a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <a href="/folders/<%= folderId %>" class="breadcrumb-link"><%= folderName %></a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <span class="breadcrumb-current"><%= currentFile.name %></span>
+    </nav>
+
+    <section class="workspace-head">
+      <div>
+        <div class="folder-title-row">
+          <h1 class="workspace-title"><%= currentFile.name %></h1>
+          <span class="ext-chip mono">.<%= ext || "bin" %></span>
+          <% if (isOwner) { %>
+            <span class="chip chip-owner mono">Yours</span>
+          <% } %>
+        </div>
+        <p class="workspace-desc">
+          File #<%= currentFile.id %> in <a href="/folders/<%= folderId %>" class="inline-link"><%= folderName %></a>.
+        </p>
+      </div>
+
+      <div class="workspace-head-right">
+        <a href="/folders/<%= folderId %>" class="btn btn-ghost">Back to folder</a>
+        <a href="/files/<%= currentFile.id %>/download" class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="file-detail-card">
+      <% if (isImage) { %>
+        <div class="file-preview-frame">
+          <img src="/files/<%= currentFile.id %>/content" alt="<%= currentFile.name %>" class="file-preview-img" />
+        </div>
+      <% } else { %>
+        <div class="file-preview-placeholder">
+          <div class="file-icon file-icon-lg" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+            </svg>
+          </div>
+          <span class="mono file-preview-label">
+            <%= currentFile.mimeType || "application/octet-stream" %>
+          </span>
+        </div>
+      <% } %>
+
+      <dl class="meta-grid">
+        <div class="meta-item">
+          <dt class="mono">Size</dt>
+          <dd class="mono"><%= formatBytes(currentFile.sizeBytes) %></dd>
+        </div>
+        <div class="meta-item">
+          <dt class="mono">MIME type</dt>
+          <dd class="mono"><%= currentFile.mimeType || "unknown" %></dd>
+        </div>
+        <div class="meta-item">
+          <dt class="mono">Uploaded</dt>
+          <dd class="mono"><%= formatDate(currentFile.dateUploaded) %></dd>
+        </div>
+        <div class="meta-item">
+          <dt class="mono">Downloads</dt>
+          <dd class="mono"><%= currentFile.downloadCount ?? 0 %></dd>
+        </div>
+        <div class="meta-item">
+          <dt class="mono">Folder</dt>
+          <dd><a href="/folders/<%= folderId %>" class="inline-link"><%= folderName %></a></dd>
+        </div>
+        <div class="meta-item">
+          <dt class="mono">Owner</dt>
+          <dd class="mono"><%= currentFile.owner?.username ? `@${currentFile.owner.username}` : `User #${currentFile.ownerId}` %></dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors }) %>
+  <%- include("partials/create-folder-modal", { isSignedIn }) %>
+  <%- include("partials/upload-modal", { isSignedIn, user, folders: typeof folders !== "undefined" ? folders : [], selectedFolderId: folderId }) %>
+
+  <script src="/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== "undefined" ? title : (folder ? `${folder.name} — FILEX` : "Folder — FILEX") %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <%- include("partials/header", { user, isSignedIn, isAdmin }) %>
+
+  <main class="main">
+    <%
+      const currentFolder = folder || { id: 0, name: "Folder", ownerId: 0, folderType: "Public", totalSizeBytes: 0n };
+      const fileList = Array.isArray(files) ? files : [];
+      const isOwner = isSignedIn && user && Number(currentFolder.ownerId) === Number(user.id);
+      const isPublic = currentFolder.folderType === "Public";
+      const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : "Shared");
+
+      function formatBytes(bytesValue) {
+        const num = Number(bytesValue ?? 0);
+        if (!Number.isFinite(num) || num <= 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+        const val = num / Math.pow(1024, i);
+        return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
+      }
+
+      const totalDownloads = fileList.reduce((sum, f) => sum + Number(f.downloadCount ?? 0), 0);
+      const maxFolderBytes = 50 * 1024 * 1024;
+      const usedBytes = Number(currentFolder.totalSizeBytes ?? 0);
+      const usedPct = Math.min(100, Math.round((usedBytes / maxFolderBytes) * 100));
+      const uniqueExts = Array.from(
+        new Set(
+          fileList
+            .map((f) => (f.extension || "").replace(/^\./, "").toLowerCase())
+            .filter(Boolean)
+        )
+      ).slice(0, 5);
+    %>
+
+    <nav class="breadcrumb mono" aria-label="Breadcrumb">
+      <a href="/" class="breadcrumb-link">FILEX</a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <span class="breadcrumb-current"><%= currentFolder.name %></span>
+    </nav>
+
+    <section class="workspace-head">
+      <div>
+        <div class="folder-title-row">
+          <h1 class="workspace-title"><%= currentFolder.name %></h1>
+          <span class="chip <%= isPublic ? 'chip-public' : 'chip-private' %> mono">
+            <span class="chip-dot"></span>
+            <%= scopeLabel %>
+          </span>
+          <% if (isOwner) { %>
+            <span class="chip chip-owner mono">Yours</span>
+          <% } %>
+        </div>
+        <p class="workspace-desc">
+          Directory #<%= currentFolder.id %> · <%= isPublic ? "Publicly accessible files" : (isOwner ? "Owned by your account" : "Shared with your account") %>.
+        </p>
+      </div>
+
+      <div class="workspace-head-right">
+        <div class="stats-strip mono">
+          <div class="stat-chip">
+            <span>Files</span>
+            <strong id="visibleFileCount"><%= fileList.length %></strong>
+          </div>
+          <div class="stat-chip">
+            <span>Size</span>
+            <strong><%= formatBytes(currentFolder.totalSizeBytes) %></strong>
+          </div>
+          <div class="stat-chip">
+            <span>Downloads</span>
+            <strong><%= totalDownloads %></strong>
+          </div>
+        </div>
+
+        <% if (isSignedIn && isOwner) { %>
+          <button type="button" class="btn btn-primary" data-open-upload>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>Upload file</span>
+          </button>
+        <% } %>
+      </div>
+    </section>
+
+    <div class="quota-bar-wrap" aria-label="Folder storage usage">
+      <div class="quota-bar-meta mono">
+        <span>Storage</span>
+        <span><%= formatBytes(usedBytes) %> / 50 MB (<%= usedPct %>%)</span>
+      </div>
+      <div class="quota-track">
+        <div class="quota-fill" style="width: <%= usedPct %>%"></div>
+      </div>
+    </div>
+
+    <section class="command-bar" aria-label="File filter controls">
+      <div class="command-input-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          type="search"
+          id="fileSearch"
+          class="command-input"
+          placeholder="Filter files by name or extension..."
+          aria-label="Filter files by name or extension"
+        />
+        <span class="kbd-hint mono">/</span>
+      </div>
+
+      <% if (uniqueExts.length > 0) { %>
+        <div class="command-controls">
+          <div class="filter-group" role="group" aria-label="Filter by extension">
+            <button type="button" class="filter-pill is-active" data-ext-filter="all">All</button>
+            <% uniqueExts.forEach((ext) => { %>
+              <button type="button" class="filter-pill mono" data-ext-filter="<%= ext %>">.<%= ext %></button>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </section>
+
+    <%- include("partials/file-list", { folder: currentFolder, files: fileList, isSignedIn, user }) %>
+  </main>
+
+  <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors }) %>
+  <%- include("partials/create-folder-modal", { isSignedIn }) %>
+  <%- include("partials/upload-modal", { isSignedIn, user, folders: typeof folders !== "undefined" ? folders : [currentFolder], selectedFolderId: currentFolder.id }) %>
+
+  <script src="/main.js" defer></script>
+</body>
+</html>

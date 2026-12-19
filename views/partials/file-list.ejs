@@ -1,0 +1,115 @@
+<%
+  function formatDate(dateVal) {
+    if (!dateVal) return "—";
+    const d = new Date(dateVal);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toISOString().slice(0, 10);
+  }
+
+  function formatBytes(bytesValue) {
+    const num = Number(bytesValue ?? 0);
+    if (!Number.isFinite(num) || num <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+    const val = num / Math.pow(1024, i);
+    return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
+  }
+%>
+
+<% if (!files || files.length === 0) { %>
+  <div class="empty-state" role="status">
+    <div class="empty-state-badge">
+      <span class="status-dot"></span>
+      <span class="mono">0 files indexed</span>
+    </div>
+    <h2>This folder is empty</h2>
+    <p>
+      <% if (isSignedIn) { %>
+        Upload a file into this directory to start tracking downloads and metadata.
+      <% } else { %>
+        No files have been uploaded to this folder yet.
+      <% } %>
+    </p>
+    <% if (isSignedIn && user && Number(folder.ownerId) === Number(user.id)) { %>
+      <div class="empty-state-actions">
+        <button type="button" class="btn btn-primary" data-open-upload>Upload file</button>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="file-table" id="fileTable" role="table" aria-label="Files in <%= folder.name %>">
+    <div class="file-table-head mono" role="row">
+      <span role="columnheader">Name</span>
+      <span role="columnheader">Type</span>
+      <span role="columnheader">Size</span>
+      <span role="columnheader">Uploaded</span>
+      <span role="columnheader">Downloads</span>
+      <span role="columnheader" class="col-right">Action</span>
+    </div>
+
+    <% files.forEach((file) => {
+      const ext = (file.extension || "").replace(/^\./, "").toLowerCase();
+      const isFileOwner = isSignedIn && user && Number(file.ownerId) === Number(user.id);
+    %>
+      <div
+        class="file-row"
+        role="row"
+        data-file-name="<%= (file.name || '').toLowerCase() %>"
+        data-file-ext="<%= ext %>"
+      >
+        <div class="file-primary" role="cell">
+          <div class="file-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+            </svg>
+          </div>
+          <div class="file-title-wrap">
+            <a href="/files/<%= file.id %>" class="file-name file-link" title="<%= file.name %>"><%= file.name %></a>
+            <span class="file-sub mono">
+              ID #<%= file.id %>
+              <% if (isFileOwner) { %>
+                · yours
+              <% } %>
+            </span>
+          </div>
+        </div>
+
+        <div class="file-cell" role="cell">
+          <span class="ext-chip mono">.<%= ext || "bin" %></span>
+        </div>
+
+        <div class="file-cell mono file-muted" role="cell">
+          <%= formatBytes(file.sizeBytes) %>
+        </div>
+
+        <div class="file-cell mono file-muted" role="cell">
+          <%= formatDate(file.dateUploaded) %>
+        </div>
+
+        <div class="file-cell mono file-muted" role="cell">
+          <span class="dl-chip"><%= file.downloadCount ?? 0 %></span>
+        </div>
+
+        <div class="file-cell col-right file-actions" role="cell">
+          <a href="/files/<%= file.id %>" class="btn btn-ghost btn-sm">Open</a>
+          <a href="/files/<%= file.id %>/download" class="btn btn-ghost btn-sm">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Download</span>
+          </a>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="empty-state empty-filter-state" id="emptyFileFilterState" hidden>
+    <div class="empty-state-badge">
+      <span class="status-dot status-dot-warn"></span>
+      <span class="mono">0 matches</span>
+    </div>
+    <h2>No files match your filter</h2>
+    <p>Try clearing your search query or selecting a different file extension.</p>
+    <button type="button" class="btn btn-ghost" id="resetFileFilterBtn">Reset filters</button>
+  </div>
+<% } %>

@@ -65,6 +65,7 @@ export const createNewUser = [
           authModal: "signup",
           authErrors: errors.array(),
           authErrorMsg: null,
+          modal: null,
         });
       } catch (dbErr) {
         return next(dbErr);
@@ -92,6 +93,7 @@ export const createNewUser = [
             authErrors: [],
             authErrorMsg:
               "Username already exists, please pick a different one.",
+            modal: null,
           });
         } catch (dbErr) {
           return next(dbErr);

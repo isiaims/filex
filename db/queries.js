@@ -8,15 +8,18 @@ export const getAllPublicFolders = () =>
     where: { folderType: "Public" },
   });
 
+export const folderAccessFilter = (userId) => ({
+  OR: [
+    { folderType: "Public" },
+    ...(userId === null
+      ? []
+      : [{ ownerId: userId }, { sharedWith: { some: { id: userId } } }]),
+  ],
+});
+
 export const getUserFolders = (id) =>
   prisma.folders.findMany({
-    where: {
-      OR: [
-        { ownerId: id },
-        { sharedWith: { some: { id } } },
-        { folderType: "Public" },
-      ],
-    },
+    where: folderAccessFilter(id),
   });
 
 export const getUserFiles = (folderId) =>

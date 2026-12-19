@@ -38,12 +38,12 @@
       const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : "Shared");
       const formattedSize = formatBytes(folder.totalSizeBytes);
     %>
-      <article
+      <a
+        href="/folders/<%= folder.id %>"
         class="folder-card"
         data-folder-name="<%= folder.name.toLowerCase() %>"
         data-folder-type="<%= folder.folderType.toLowerCase() %>"
         data-folder-scope="<%= scopeLabel.toLowerCase() %>"
-        tabindex="0"
       >
         <div class="folder-card-top">
           <div class="folder-icon" aria-hidden="true">
@@ -81,7 +81,7 @@
             </svg>
           </span>
         </div>
-      </article>
+      </a>
     <% }) %>
   </div>
 
