@@ -1,0 +1,102 @@
+<div
+  class="modal-backdrop"
+  id="folderSharingBackdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="folderSharingTitle"
+  data-initial-open="<%= shareModalOpen ? 'true' : 'false' %>"
+  <%= shareModalOpen ? '' : 'hidden' %>
+>
+  <div class="modal-panel folder-sharing-panel">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="folderSharingTitle">Share “<%= folder.name %>”</h2>
+        <p class="modal-subtitle">Choose who can open this folder.</p>
+      </div>
+      <button type="button" class="icon-btn" id="closeFolderSharing" aria-label="Close sharing dialog">
+        ×
+      </button>
+    </div>
+
+    <div class="modal-body share-modal-body">
+      <% if (shareMessage) { %>
+        <p class="share-feedback" role="status"><%= shareMessage %></p>
+      <% } %>
+      <% if (shareError) { %>
+        <p class="share-feedback share-feedback-error" role="alert"><%= shareError %></p>
+      <% } %>
+
+      <section class="share-section" aria-labelledby="registeredSharingTitle">
+        <h3 id="registeredSharingTitle">Registered users</h3>
+        <p class="share-description">Add an account by its exact username.</p>
+        <form method="POST" action="/folders/<%= folder.id %>/share/users" class="share-user-form">
+          <label class="field-label" for="shareUsername">Username</label>
+          <input
+            id="shareUsername"
+            class="input"
+            name="username"
+            type="text"
+            minlength="4"
+            maxlength="25"
+            autocomplete="off"
+            placeholder="Username"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Give access</button>
+        </form>
+
+        <% if (sharedUsers.length > 0) { %>
+          <ul class="share-user-list">
+            <% sharedUsers.forEach((sharedUser) => { %>
+              <li class="share-user-row">
+                <span><%= sharedUser.username %></span>
+                <form method="POST" action="/folders/<%= folder.id %>/share/users/<%= sharedUser.id %>/remove">
+                  <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+                </form>
+              </li>
+            <% }) %>
+          </ul>
+        <% } else { %>
+          <p class="share-empty">No registered users have access yet.</p>
+        <% } %>
+      </section>
+
+      <section class="share-section" aria-labelledby="externalSharingTitle">
+        <h3 id="externalSharingTitle"><%= folder.folderType === "Public" ? "Public folder link" : "Invitation link" %></h3>
+        <% if (folder.folderType === "Public") { %>
+          <p class="share-description">Anyone with this link can view the folder. No sign-in is required.</p>
+          <div class="share-link-controls">
+            <label class="field-label" for="folderShareUrl">Folder URL</label>
+            <input id="folderShareUrl" class="input" type="text" value="<%= shareLinkPath %>" readonly />
+            <button type="button" class="btn btn-ghost" id="copyFolderShareUrl">Copy link</button>
+          </div>
+          <p class="share-copy-status" id="folderShareCopyStatus" role="status" aria-live="polite"></p>
+        <% } else { %>
+          <p class="share-description">
+            Anyone with this link can sign in and accept access. Revoke it to stop new invitations;
+            existing shared users keep access.
+          </p>
+          <% if (shareLinkPath) { %>
+            <div class="share-link-controls">
+              <label class="field-label" for="folderShareUrl">Invitation link</label>
+              <input id="folderShareUrl" class="input" type="text" value="<%= shareLinkPath %>" readonly />
+              <button type="button" class="btn btn-ghost" id="copyFolderShareUrl">Copy link</button>
+            </div>
+            <p class="share-copy-status" id="folderShareCopyStatus" role="status" aria-live="polite"></p>
+            <form method="POST" action="/folders/<%= folder.id %>/share-link/revoke">
+              <button type="submit" class="btn btn-ghost btn-sm">Revoke invitation link</button>
+            </form>
+          <% } else { %>
+            <form method="POST" action="/folders/<%= folder.id %>/share-link">
+              <button type="submit" class="btn btn-primary">Create invitation link</button>
+            </form>
+          <% } %>
+        <% } %>
+      </section>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelFolderSharing">Done</button>
+      </div>
+    </div>
+  </div>
+</div>

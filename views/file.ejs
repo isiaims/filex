@@ -81,6 +81,16 @@
           </svg>
           <span>Download</span>
         </a>
+        <% if (isSignedIn && (isOwner || isAdmin)) { %>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            data-delete-action="/files/<%= currentFile.id %>/delete"
+            data-delete-name="<%= currentFile.name %>"
+          >
+            Delete file
+          </button>
+        <% } %>
       </div>
     </section>
 
@@ -131,6 +141,7 @@
     </section>
   </main>
 
+  <%- include("partials/delete-confirm-modal") %>
   <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors }) %>
   <%- include("partials/create-folder-modal", { isSignedIn }) %>
   <%- include("partials/upload-modal", { isSignedIn, user, folders: typeof folders !== "undefined" ? folders : [], selectedFolderId: folderId }) %>

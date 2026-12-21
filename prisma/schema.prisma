@@ -39,6 +39,7 @@ model Folders {
   ownerId        Int
   folderType     FolderType @default(Public)
   totalSizeBytes BigInt     @default(0)
+  shareToken     String?    @unique
   files          Files[]
   owner          Users      @relation("FolderOwner", fields: [ownerId], references: [id])
   sharedWith     Users[]    @relation("FolderShares")

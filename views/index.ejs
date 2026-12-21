@@ -23,12 +23,14 @@
     <section class="workspace-head">
       <div>
         <h1 class="workspace-title">
-          <%= isSignedIn ? "Your FILEX workspace" : "Public folders" %>
+          <%= isAdmin ? "FILEX administration" : (isSignedIn ? "Your FILEX workspace" : "Public folders") %>
         </h1>
         <p class="workspace-desc">
-          <%= isSignedIn
-            ? "Browse your private folders, items shared with your account, and public directories."
-            : "Inspect public directories indexed on FILEX. Sign in to unlock private and shared folders." %>
+          <%= isAdmin
+            ? "Browse and manage all folders and their files."
+            : isSignedIn
+              ? "Browse your private folders, items shared with your account, and public directories."
+              : "Inspect public directories indexed on FILEX. Sign in to unlock private and shared folders." %>
         </p>
       </div>
 
@@ -81,10 +83,10 @@
       </div>
     </section>
 
-    <%- include("partials/folder-list", { folders: folderList, isSignedIn, user }) %>
+    <%- include("partials/folder-list", { folders: folderList, isSignedIn, isAdmin, user }) %>
   </main>
 
-  <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors }) %>
+  <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors, authPromptMsg, authReturnTo }) %>
   <%- include("partials/create-folder-modal", { isSignedIn }) %>
   <%- include("partials/upload-modal", { isSignedIn, user, folders: folderList }) %>
 

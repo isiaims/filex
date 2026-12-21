@@ -32,9 +32,12 @@
         ? "Set up a workspace identity to manage private and shared folders."
         : "Access your private folders and shared workspace items.";
     }
-    if (submitBtn) submitBtn.textContent = isSignup ? "Create account" : "Sign in";
+    if (submitBtn)
+      submitBtn.textContent = isSignup ? "Create account" : "Sign in";
     if (passwordInput) {
-      passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+      passwordInput.autocomplete = isSignup
+        ? "new-password"
+        : "current-password";
     }
     if (usernameHint) usernameHint.hidden = !isSignup;
     if (passwordHint) passwordHint.hidden = !isSignup;
@@ -60,13 +63,13 @@
 
   document.querySelectorAll("[data-open-auth]").forEach((btn) => {
     btn.addEventListener("click", () =>
-      openAuthModal(btn.dataset.openAuth || "signin")
+      openAuthModal(btn.dataset.openAuth || "signin"),
     );
   });
 
   tabButtons.forEach((btn) => {
     btn.addEventListener("click", () =>
-      setAuthMode(btn.dataset.authTab || "signin")
+      setAuthMode(btn.dataset.authTab || "signin"),
     );
   });
 
@@ -127,7 +130,7 @@
     if (searchInput) searchInput.value = "";
     activeFilter = "all";
     filterPills.forEach((p) =>
-      p.classList.toggle("is-active", p.dataset.filter === "all")
+      p.classList.toggle("is-active", p.dataset.filter === "all"),
     );
     applyFilters();
   });
@@ -201,7 +204,8 @@
     rows.forEach((row) => {
       const name = row.dataset.fileName || "";
       const ext = row.dataset.fileExt || "";
-      const matchesQuery = !query || name.includes(query) || ext.includes(query);
+      const matchesQuery =
+        !query || name.includes(query) || ext.includes(query);
       const matchesExt = activeExt === "all" || ext === activeExt;
       const visible = matchesQuery && matchesExt;
       row.hidden = !visible;
@@ -226,7 +230,7 @@
     if (fileSearchInput) fileSearchInput.value = "";
     activeExt = "all";
     extPills.forEach((p) =>
-      p.classList.toggle("is-active", p.dataset.extFilter === "all")
+      p.classList.toggle("is-active", p.dataset.extFilter === "all"),
     );
     applyFileFilters();
   });
@@ -260,7 +264,10 @@
   function formatBytes(num) {
     if (!Number.isFinite(num) || num <= 0) return "0 B";
     const units = ["B", "KB", "MB", "GB"];
-    const i = Math.min(Math.floor(Math.log(num) / Math.log(1024)), units.length - 1);
+    const i = Math.min(
+      Math.floor(Math.log(num) / Math.log(1024)),
+      units.length - 1,
+    );
     const val = num / Math.pow(1024, i);
     return `${val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[i]}`;
   }
@@ -285,9 +292,11 @@
       if (dropzoneEmpty) dropzoneEmpty.hidden = true;
       if (dropzoneSelected) dropzoneSelected.hidden = false;
       if (selectedFileName) selectedFileName.textContent = file.name;
-      if (selectedFileMeta) selectedFileMeta.textContent = formatBytes(file.size);
+      if (selectedFileMeta)
+        selectedFileMeta.textContent = formatBytes(file.size);
       if (selectedFileExt) selectedFileExt.textContent = `.${ext}`;
-      if (uploadNameInput && !uploadNameInput.value) uploadNameInput.value = baseName;
+      if (uploadNameInput && !uploadNameInput.value)
+        uploadNameInput.value = baseName;
       if (uploadExtInput) uploadExtInput.value = ext;
     }
 
@@ -346,4 +355,93 @@
       fileSearchInput.focus();
     }
   });
+})();
+
+(function () {
+  const backdrop = document.getElementById("deleteConfirmBackdrop");
+  const form = document.getElementById("deleteConfirmForm");
+  const name = document.getElementById("deleteConfirmName");
+  const confirmButton = form?.querySelector('button[type="submit"]');
+  const cancelButton = document.getElementById("cancelDeleteConfirm");
+  const closeButton = document.getElementById("closeDeleteConfirm");
+  let previousTrigger;
+
+  if (!backdrop || !form || !name) return;
+
+  function closeModal() {
+    backdrop.hidden = true;
+    previousTrigger?.focus();
+  }
+
+  document.querySelectorAll("[data-delete-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      previousTrigger = button;
+      form.action = button.dataset.deleteAction;
+      name.textContent = button.dataset.deleteName || "this item";
+      backdrop.hidden = false;
+      confirmButton?.focus();
+    });
+  });
+
+  cancelButton?.addEventListener("click", closeModal);
+  closeButton?.addEventListener("click", closeModal);
+
+  backdrop.addEventListener("click", (event) => {
+    if (event.target === backdrop) closeModal();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !backdrop.hidden) closeModal();
+  });
+})();
+
+(function () {
+  const backdrop = document.getElementById("folderSharingBackdrop");
+  const openButton = document.querySelector("[data-open-folder-sharing]");
+  const closeButton = document.getElementById("closeFolderSharing");
+  const cancelButton = document.getElementById("cancelFolderSharing");
+  const shareUrlInput = document.getElementById("folderShareUrl");
+  const copyButton = document.getElementById("copyFolderShareUrl");
+  const copyStatus = document.getElementById("folderShareCopyStatus");
+
+  if (!backdrop) return;
+
+  function openModal() {
+    backdrop.hidden = false;
+    document.getElementById("shareUsername")?.focus();
+  }
+
+  function closeModal() {
+    backdrop.hidden = true;
+    openButton?.focus();
+  }
+
+  openButton?.addEventListener("click", openModal);
+  closeButton?.addEventListener("click", closeModal);
+  cancelButton?.addEventListener("click", closeModal);
+  backdrop.addEventListener("click", (event) => {
+    if (event.target === backdrop) closeModal();
+  });
+
+  if (shareUrlInput?.value) {
+    shareUrlInput.value = new URL(shareUrlInput.value, window.location.origin).href;
+  }
+
+  copyButton?.addEventListener("click", async () => {
+    if (!shareUrlInput || !copyStatus) return;
+    try {
+      await navigator.clipboard.writeText(shareUrlInput.value);
+      copyStatus.textContent = "Link copied.";
+    } catch (error) {
+      copyStatus.textContent = "Copy failed. Select and copy the link above.";
+      shareUrlInput.focus();
+      shareUrlInput.select();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !backdrop.hidden) closeModal();
+  });
+
+  if (backdrop.dataset.initialOpen === "true") openModal();
 })();

@@ -1,6 +1,8 @@
 <%
   const modalMode = authModal === "signup" ? "signup" : (authModal === "signin" ? "signin" : null);
   const hasErrors = Boolean(authErrorMsg) || (Array.isArray(authErrors) && authErrors.length > 0);
+  const promptMessage = typeof authPromptMsg !== "undefined" ? authPromptMsg : null;
+  const returnTo = typeof authReturnTo !== "undefined" ? authReturnTo : "";
 %>
 
 <div
@@ -51,6 +53,10 @@
           : "Access your private folders and shared workspace items." %>
       </p>
 
+      <% if (promptMessage) { %>
+        <p class="share-feedback" role="status"><%= promptMessage %></p>
+      <% } %>
+
       <% if (hasErrors) { %>
         <div class="alert-box" role="alert">
           <div class="alert-header mono">
@@ -76,6 +82,7 @@
         action="<%= modalMode === 'signup' ? '/signup' : '/signin' %>"
         class="auth-form"
       >
+        <input type="hidden" name="returnTo" value="<%= returnTo %>" />
         <div class="field">
           <label for="authUsername" class="field-label">
             <span>Username</span>

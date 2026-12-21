@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <%- include("partials/header", { user, isSignedIn, isAdmin }) %>
+
+  <main class="main main-narrow">
+    <section class="share-invite-panel">
+      <p class="mono share-invite-label">Folder invitation</p>
+      <h1 class="workspace-title"><%= folder.name %></h1>
+      <p class="workspace-desc">
+        <%= folder.owner.username %> invited you to access this folder.
+      </p>
+
+      <% if (alreadyHasAccess) { %>
+        <p class="share-feedback" role="status">Your account already has access to this folder.</p>
+        <a class="btn btn-primary" href="/folders/<%= folder.id %>">Open folder</a>
+      <% } else { %>
+        <p class="share-description">
+          Accepting adds this folder to your shared folders. You can sign in with an existing
+          account or create one before accepting.
+        </p>
+        <form method="POST" action="/share/<%= token %>/accept">
+          <button type="submit" class="btn btn-primary">Accept invitation</button>
+        </form>
+      <% } %>
+      <a class="inline-link share-invite-back" href="/">Back to FILEX</a>
+    </section>
+  </main>
+
+  <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors, authPromptMsg, authReturnTo }) %>
+  <script src="/main.js" defer></script>
+</body>
+</html>

@@ -19,7 +19,7 @@
       const fileList = Array.isArray(files) ? files : [];
       const isOwner = isSignedIn && user && Number(currentFolder.ownerId) === Number(user.id);
       const isPublic = currentFolder.folderType === "Public";
-      const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : "Shared");
+      const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : (isAdmin ? "Admin access" : "Shared"));
 
       function formatBytes(bytesValue) {
         const num = Number(bytesValue ?? 0);
@@ -62,7 +62,7 @@
           <% } %>
         </div>
         <p class="workspace-desc">
-          Directory #<%= currentFolder.id %> · <%= isPublic ? "Publicly accessible files" : (isOwner ? "Owned by your account" : "Shared with your account") %>.
+          Directory #<%= currentFolder.id %> · <%= isPublic ? "Publicly accessible files" : (isOwner ? "Owned by your account" : (isAdmin ? "Administrative access" : "Shared with your account")) %>.
         </p>
       </div>
 
@@ -88,6 +88,19 @@
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
             <span>Upload file</span>
+          </button>
+        <% } %>
+        <% if (isSignedIn && (isOwner || isAdmin)) { %>
+          <button type="button" class="btn btn-ghost" data-open-folder-sharing>
+            Share folder
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            data-delete-action="/folders/<%= currentFolder.id %>/delete"
+            data-delete-name="<%= currentFolder.name %>"
+          >
+            Delete folder
           </button>
         <% } %>
       </div>
@@ -130,9 +143,26 @@
       <% } %>
     </section>
 
-    <%- include("partials/file-list", { folder: currentFolder, files: fileList, isSignedIn, user }) %>
+    <%- include("partials/file-list", {
+      folder: currentFolder,
+      files: fileList,
+      isSignedIn,
+      isAdmin,
+      user
+    }) %>
   </main>
 
+  <%- include("partials/delete-confirm-modal") %>
+  <% if (isFolderManager) { %>
+    <%- include("partials/folder-sharing-modal", {
+      folder: currentFolder,
+      sharedUsers,
+      shareLinkPath,
+      shareModalOpen,
+      shareMessage,
+      shareError
+    }) %>
+  <% } %>
   <%- include("partials/auth-modal", { authModal, authErrorMsg, authErrors }) %>
   <%- include("partials/create-folder-modal", { isSignedIn }) %>
   <%- include("partials/upload-modal", { isSignedIn, user, folders: typeof folders !== "undefined" ? folders : [currentFolder], selectedFolderId: currentFolder.id }) %>

@@ -98,6 +98,16 @@
             </svg>
             <span>Download</span>
           </a>
+          <% if (isFileOwner || isAdmin) { %>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              data-delete-action="/files/<%= file.id %>/delete"
+              data-delete-name="<%= file.name %>"
+            >
+              Delete
+            </button>
+          <% } %>
         </div>
       </div>
     <% }) %>

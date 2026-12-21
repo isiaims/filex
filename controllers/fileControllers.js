@@ -18,8 +18,13 @@ class FolderSizeLimitError extends Error {}
 
 export const parseUpload = (req, res, next) => {
   uploadSingleFile(req, res, (error) => {
-    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-      return res.status(413).send("A file cannot exceed the 50 MB folder limit.");
+    if (
+      error instanceof multer.MulterError &&
+      error.code === "LIMIT_FILE_SIZE"
+    ) {
+      return res
+        .status(413)
+        .send("A file cannot exceed the 50 MB folder limit.");
     }
     if (error) return next(error);
     return next();
@@ -45,7 +50,9 @@ export const uploadFile = async (req, res, next) => {
 
     if (!folder) return res.sendStatus(404);
     if (folder.totalSizeBytes + fileSize > MAX_FOLDER_BYTES) {
-      return res.status(413).send("This upload would exceed the folder's 50 MB limit.");
+      return res
+        .status(413)
+        .send("This upload would exceed the folder's 50 MB limit.");
     }
 
     const extension = path
@@ -65,8 +72,7 @@ export const uploadFile = async (req, res, next) => {
 
     const name = extension ? `${baseName}.${extension}` : baseName;
     const pathname =
-      `users/${req.user.id}/folders/${folder.id}/` +
-      `${randomUUID()}-${name}`;
+      `users/${req.user.id}/folders/${folder.id}/` + `${randomUUID()}-${name}`;
     const blob = await put(pathname, req.file.buffer, {
       access: "private",
       contentType: req.file.mimetype || "application/octet-stream",
@@ -103,14 +109,21 @@ export const uploadFile = async (req, res, next) => {
       try {
         await del(blob.url);
       } catch (cleanupError) {
-        console.error("Could not remove the uploaded blob after database failure:", cleanupError);
+        console.error(
+          "Could not remove the uploaded blob after database failure:",
+          cleanupError,
+        );
       }
 
       if (error instanceof FolderSizeLimitError) {
-        return res.status(413).send("This upload would exceed the folder's 50 MB limit.");
+        return res
+          .status(413)
+          .send("This upload would exceed the folder's 50 MB limit.");
       }
       if (error?.code === "P2002") {
-        return res.status(409).send("A file with that name already exists in this folder.");
+        return res
+          .status(409)
+          .send("A file with that name already exists in this folder.");
       }
       return next(error);
     }
@@ -121,11 +134,11 @@ export const uploadFile = async (req, res, next) => {
   }
 };
 
-const findAccessibleFile = (fileId, userId) =>
+const findAccessibleFile = (fileId, userId, isAdmin = false) =>
   prisma.files.findFirst({
     where: {
       id: fileId,
-      folder: { is: folderAccessFilter(userId) },
+      folder: { is: folderAccessFilter(userId, isAdmin) },
     },
     include: {
       folder: true,
@@ -141,7 +154,11 @@ export const viewFile = async (req, res, next) => {
 
   try {
     const userId = req.isAuthenticated() ? req.user.id : null;
-    const file = await findAccessibleFile(fileId, userId);
+    const file = await findAccessibleFile(
+      fileId,
+      userId,
+      req.user?.role === "admin",
+    );
     if (!file) return res.sendStatus(404);
 
     return res.render("file", {
@@ -163,7 +180,11 @@ const streamFile = async (req, res, next, disposition) => {
 
   try {
     const userId = req.isAuthenticated() ? req.user.id : null;
-    const file = await findAccessibleFile(fileId, userId);
+    const file = await findAccessibleFile(
+      fileId,
+      userId,
+      req.user?.role === "admin",
+    );
     if (!file) return res.sendStatus(404);
 
     const blob = await get(file.fileURL, { access: "private" });
@@ -192,3 +213,48 @@ export const downloadFile = (req, res, next) =>
 
 export const serveFileContent = (req, res, next) =>
   streamFile(req, res, next, "inline");
+
+export const deleteFile = async (req, res, next) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+
+  const fileId = Number(req.params.fileId);
+  if (!Number.isSafeInteger(fileId) || fileId <= 0) {
+    return res.sendStatus(400);
+  }
+
+  const isAdmin = req.user.role === "admin";
+  const where = {
+    id: fileId,
+    ...(isAdmin ? {} : { ownerId: req.user.id }),
+  };
+
+  try {
+    const file = await prisma.files.findFirst({
+      where,
+      select: { id: true, folderId: true, fileURL: true, sizeBytes: true },
+    });
+
+    if (!file) return res.sendStatus(404);
+
+    await del(file.fileURL);
+
+    const deleted = await prisma.$transaction(async (tx) => {
+      const result = await tx.files.deleteMany({
+        where,
+      });
+
+      if (result.count === 0) return false;
+
+      await tx.folders.update({
+        where: { id: file.folderId },
+        data: { totalSizeBytes: { decrement: file.sizeBytes } },
+      });
+
+      return true;
+    });
+    if (!deleted) return res.sendStatus(404);
+    return res.redirect(`/folders/${file.folderId}`);
+  } catch (error) {
+    return next(error);
+  }
+};

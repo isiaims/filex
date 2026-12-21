@@ -35,7 +35,7 @@
     <% folders.forEach((folder) => {
       const isOwner = isSignedIn && user && Number(folder.ownerId) === Number(user.id);
       const isPublic = folder.folderType === "Public";
-      const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : "Shared");
+      const scopeLabel = isPublic ? "Public" : (isOwner ? "Private" : (isAdmin ? "Admin access" : "Shared"));
       const formattedSize = formatBytes(folder.totalSizeBytes);
     %>
       <a
@@ -73,7 +73,7 @@
 
         <div class="folder-card-foot">
           <span class="foot-label mono">
-            <%= isPublic ? "Visible to everyone" : (isOwner ? "Owner access" : "Shared with you") %>
+            <%= isPublic ? "Visible to everyone" : (isOwner ? "Owner access" : (isAdmin ? "Admin access" : "Shared with you")) %>
           </span>
           <span class="foot-arrow" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

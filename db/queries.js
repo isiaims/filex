@@ -1,4 +1,3 @@
-import { genPassword } from "./passwordUtil.js";
 import { prisma } from "./prisma.js";
 
 export const getAllFolders = () => prisma.folders.findMany();
@@ -8,18 +7,22 @@ export const getAllPublicFolders = () =>
     where: { folderType: "Public" },
   });
 
-export const folderAccessFilter = (userId) => ({
-  OR: [
-    { folderType: "Public" },
-    ...(userId === null
-      ? []
-      : [{ ownerId: userId }, { sharedWith: { some: { id: userId } } }]),
-  ],
-});
+export const folderAccessFilter = (userId, isAdmin = false) => {
+  if (isAdmin) return {};
 
-export const getUserFolders = (id) =>
+  return {
+    OR: [
+      { folderType: "Public" },
+      ...(userId === null
+        ? []
+        : [{ ownerId: userId }, { sharedWith: { some: { id: userId } } }]),
+    ],
+  };
+};
+
+export const getUserFolders = (id, isAdmin = false) =>
   prisma.folders.findMany({
-    where: folderAccessFilter(id),
+    where: folderAccessFilter(id, isAdmin),
   });
 
 export const getUserFiles = (folderId) =>

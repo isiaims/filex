@@ -1,0 +1,31 @@
+<div
+  class="modal-backdrop"
+  id="deleteConfirmBackdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="deleteConfirmTitle"
+  aria-describedby="deleteConfirmMessage"
+  hidden
+>
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2 class="modal-title" id="deleteConfirmTitle">Confirm deletion</h2>
+      <button type="button" class="icon-btn" id="closeDeleteConfirm" aria-label="Close dialog">
+        ×
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p class="modal-subtitle" id="deleteConfirmMessage">
+        Delete <strong id="deleteConfirmName"></strong>? This cannot be undone.
+      </p>
+
+      <form id="deleteConfirmForm" method="POST" class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDeleteConfirm">
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary">Delete</button>
+      </form>
+    </div>
+  </div>
+</div>

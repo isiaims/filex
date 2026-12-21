@@ -4,6 +4,25 @@ import { genPassword } from "../db/passwordUtil.js";
 import { prisma } from "../db/prisma.js";
 import passport from "passport";
 
+const getSafeReturnTo = (value) => {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/";
+  }
+
+  try {
+    const target = new URL(value, "http://filex.local");
+    if (target.origin !== "http://filex.local") return "/";
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return "/";
+  }
+};
+
 export const signInUser = (req, res, next) => {
   passport.authenticate("local", async (err, user) => {
     if (err) return next(err);
@@ -16,6 +35,7 @@ export const signInUser = (req, res, next) => {
           authModal: "signin",
           authErrorMsg: "Invalid username or password.",
           authErrors: [],
+          authReturnTo: getSafeReturnTo(req.body.returnTo),
         });
       } catch (dbErr) {
         return next(dbErr);
@@ -23,7 +43,7 @@ export const signInUser = (req, res, next) => {
     }
     return req.login(user, (loginErr) => {
       if (loginErr) return next(loginErr);
-      return res.redirect("/");
+      return res.redirect(getSafeReturnTo(req.body.returnTo));
     });
   })(req, res, next);
 };
@@ -65,6 +85,7 @@ export const createNewUser = [
           authModal: "signup",
           authErrors: errors.array(),
           authErrorMsg: null,
+          authReturnTo: getSafeReturnTo(req.body.returnTo),
           modal: null,
         });
       } catch (dbErr) {
@@ -80,7 +101,7 @@ export const createNewUser = [
       });
       req.login(user, (error) => {
         if (error) return next(error);
-        res.redirect("/");
+        res.redirect(getSafeReturnTo(req.body.returnTo));
       });
     } catch (error) {
       if (error.code === "P2002") {
@@ -93,6 +114,7 @@ export const createNewUser = [
             authErrors: [],
             authErrorMsg:
               "Username already exists, please pick a different one.",
+            authReturnTo: getSafeReturnTo(req.body.returnTo),
             modal: null,
           });
         } catch (dbErr) {

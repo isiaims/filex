@@ -1119,6 +1119,121 @@ body {
   max-width: 480px;
 }
 
+.folder-sharing-panel {
+  max-width: 560px;
+}
+
+.share-modal-body {
+  max-height: min(76vh, 680px);
+  overflow-y: auto;
+}
+
+.share-section + .share-section {
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.share-section h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.share-description,
+.share-empty {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.share-user-form,
+.share-link-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.share-user-form .input,
+.share-link-controls .input {
+  min-width: 0;
+  flex: 1;
+}
+
+.share-user-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+
+.share-feedback {
+  margin: 0 0 0.75rem;
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.share-feedback-error {
+  color: var(--error-fg);
+}
+
+.share-copy-status {
+  min-height: 1.2em;
+  margin: 0.35rem 0;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.share-invite-panel {
+  margin: 4rem auto 0;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.share-invite-label {
+  margin: 0 0 0.65rem;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.share-invite-back {
+  display: block;
+  width: fit-content;
+  margin-top: 1rem;
+}
+
+@media (max-width: 560px) {
+  .share-user-form,
+  .share-link-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .share-user-form .btn,
+  .share-link-controls .btn {
+    width: 100%;
+  }
+
+  .share-invite-panel {
+    margin-top: 2rem;
+    padding: 1.25rem;
+  }
+}
+
 .inline-link {
   color: var(--text);
   text-decoration: underline;
